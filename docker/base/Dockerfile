@@ -94,6 +94,12 @@ RUN set -eux; \
 COPY docker/base/rootfs/ /
 RUN chmod +x /usr/local/bin/paseo-docker-entrypoint
 
+# Bake the kanban (code-factory) directory plugin into the image at a stable
+# non-volume path. Inert unless a deployment enables it in config.json
+# (plugins.kanban -> source: directory, path: /opt/paseo/plugins/kanban). The
+# daemon compiles directory plugins itself at load, so no build step is needed.
+COPY plugins/kanban /opt/paseo/plugins/kanban
+
 WORKDIR /workspace
 
 EXPOSE 6767
