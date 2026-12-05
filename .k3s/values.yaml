@@ -1,0 +1,67 @@
+# Deploy settings for sleek-paseo (team code factory) on the mansus.org cluster.
+# Having this file is what makes Argo CD's mansus-apps ApplicationSet adopt the
+# repo (Application "sleek-paseo", namespace sleek-paseo). The image is built by
+# .github/workflows/deploy.yml -> ghcr.io/mansus-org/sleek-paseo:sha-<commit>,
+# from docker/base/Dockerfile (which bakes plugins/kanban at /opt/paseo).
+# Full option list: charts/app/values.yaml in mansus-org/k3s-hetzner-gitops.
+
+ingress:
+  host: factory.mansus.org
+
+port: 6767
+
+healthCheck:
+  path: /api/health
+  readinessInitialDelaySeconds: 10
+  livenessInitialDelaySeconds: 20
+
+persistence:
+  enabled: true
+  size: 10Gi
+  mountPath: /home/paseo
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+env:
+  PASEO_LISTEN: "0.0.0.0:6767"
+  PASEO_WEB_UI_ENABLED: "true"
+  PASEO_HOSTNAMES: "factory.mansus.org"
+  PASEO_RELAY_ENABLED: "false"
+  PASEO_TRUSTED_PROXIES: "loopback,10.42.0.0/16"
+  PASEO_APP_BASE_URL: "https://factory.mansus.org"
+  PASEO_LOG_FORMAT: "json"
+  PASEO_LOG_LEVEL: "info"
+  # Repo the kanban board reads ticket/* branches from. Clone one here (from a
+  # Paseo terminal) to populate the board; empty until then.
+  PASEO_KANBAN_REPO: "/home/paseo/factory-repo"
+
+# PASEO_PASSWORD (API + WebSocket auth) comes from this sealed secret.
+envFromSecrets:
+  - sleek-paseo-secrets
+
+# PASEO_PASSWORD, sealed 2026-12-05 for namespace sleek-paseo (strict scope).
+# To rotate: reseal a new value and replace the string below:
+#   kubectl create secret generic sleek-paseo-secrets -n sleek-paseo \
+#     --from-literal=PASEO_PASSWORD='<new>' --dry-run=client -o yaml \
+#   | kubeseal --format yaml | yq '.spec.encryptedData.PASEO_PASSWORD'
+sealedSecrets:
+  - name: sleek-paseo-secrets
+    encryptedData:
+      PASEO_PASSWORD: AgB8nFHL8IEh7c6w0zL1zqxgDc+3Kvi8L5Bi2Z6uFFWxMPkUVUBuF9MXwbBtS1lv4VWdy6+bhZuOy9cUNrZiMPHUgoC5WGvD6nhzGRu7FgNsTd9VoRKe5yKQKYF+oOXRWtL9WndXmw2oRi4svepcAHD/lLTSuLE8DXqpBj3/LCp8TbufJj1GUCegVQHmzRJCfxI/lAjKAnJ2w4NnxqWHE/eqOGjrAXn5TR/BvzHrf62ilMrhQgaxm9V5nSKBZU72LL5b7bLhSF0hmOpCpuB2dR3wnEC3JwGJFNQowDJes0by3a4jndm6QciSX2Jy3IDHySo22aUQdbK2ZDmEUEwZuQ964eZToDWdZf42/+0RzE/vQa9eyLKCnSof3DIWZKKd5WeSnX9DXvLWG6XryQwSmH5phDB2QM1Cr9vgmhTeE4HDuOvDA0xB5hVWC21OEGQ7yTwYk7cra7tbpexwGtjwitpqxAULFGzajOF66Yv1+EvuuiCwYP3JPVTNIUkSaET6u1OAdwL6wuDWDIMSFF9ROmVSzTk26SXKsatF8tHGOA3+obRQXN+Tief0t9QAmIL6BdbAmMlwh2CBH5uTLkYcT5pheOYJ5i0ygUhNlmcPBGB+4PsrXlv01FjzQHUVmvb89iGKzKeA4bd3fI4+H6MSP9R4F9T8QaHeiQRiR221vYXIqDJSuILyEF27/8i4a1EalRRY1+9EHnIDveY7g/5HZfyYKvdYF4XNvof8C6TT
+
+# Enable the baked kanban directory plugin by seeding config.json, then hand off
+# to the image's real entrypoint (which drops to the non-root paseo user).
+command: ["/bin/bash", "-c"]
+args:
+  - |
+    set -e
+    mkdir -p /home/paseo/.paseo
+    node -e 'const fs=require("fs");const f="/home/paseo/.paseo/config.json";let c={};try{c=JSON.parse(fs.readFileSync(f,"utf8"))}catch{}c.version=c.version||1;c.pluginsEnabled=true;c.plugins=c.plugins||{};c.plugins.kanban=Object.assign({},c.plugins.kanban,{source:"directory",path:"/opt/paseo/plugins/kanban",enabled:true});fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n",{mode:0o600})'
+    chown -R 1000:1000 /home/paseo/.paseo
+    exec /usr/bin/tini -- /usr/local/bin/paseo-docker-entrypoint
