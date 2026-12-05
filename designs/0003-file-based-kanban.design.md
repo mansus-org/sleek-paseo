@@ -34,7 +34,7 @@ by hand is the one an automated loop drives at scale.
    Build nothing Paseo already does.
 2. **Skill-driven, then config-driven, then (last) code.** The SDLC *method* lives in
    versioned repo **skills** the agents follow; the pipeline *shape* lives in
-   **config** (`.paseo/factory.json`); hard-coded plugin code is the thin shell of
+   **config** (`factory/factory.json`); hard-coded plugin code is the thin shell of
    last resort.
 3. **The board is read-only.** It reflects git state. The only writes it offers are
    the create-intent on-ramp and the manual publish gate — both human-gated.
@@ -62,7 +62,7 @@ agent's context. The pipeline *is* the set of ticket branches; `main` is shipped
 | Mocks | `mocks/<id>/…` on the ticket branch (prototype plugin, intent 0002) |
 | Status | `status:` in the intent front-matter on the branch tip — **authoritative, machine-readable** |
 | Audit mirror | `Paseo-Stage: <stage>` commit trailer on each transition commit |
-| Pipeline config | `.paseo/factory.json` — stages, branch prefix, template paths, stale threshold, provider/profile per stage |
+| Pipeline config | `factory/factory.json` — stages, branch prefix, template paths, stale threshold, provider/profile per stage |
 | Methodology | versioned skills in the repo (create-intent, design, build-orchestrate, integrate, transition) |
 
 Intent and design files **merge into `main`** with the ticket, so `main` keeps a
@@ -113,7 +113,7 @@ status-from-free-text (not machine-readable).
 
 The one non-technical entry point. A Paseo agent seeded with the **`create-intent`
 skill** interviews the human analyst-style and drafts `intents/<id>.intent.md` from
-the repo template `.paseo/templates/intent.md` (built-in default as fallback).
+the repo template `factory/templates/intent.md` (built-in default as fallback).
 
 **Manual publish gate.** The draft is **not** committed/pushed automatically. A human
 reviews it in the UI and presses an explicit **Publish / Create ticket** gate; only
@@ -185,10 +185,10 @@ and `change-request-watches` archive the branch and tear down its workspace. The
 - **Skills** (versioned in the repo, referenced by config): `create-intent`,
   `design`, `build-orchestrate`, `integrate`, `transition`. These carry the method and
   are exactly what the autonomous factory later runs unattended.
-- **Config** (`.paseo/factory.json`): the stage list, `ticket/` branch prefix,
+- **Config** (`factory/factory.json`): the stage list, `ticket/` branch prefix,
   template paths, stale threshold, and the provider/profile per stage. The pipeline is
   reshaped by editing config, not code.
-- **Templates**: `.paseo/templates/intent.md` (and later design/others), org-owned.
+- **Templates**: `factory/templates/intent.md` (and later design/others), org-owned.
 
 ## 15. Plugin architecture (thin)
 
