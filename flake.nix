@@ -75,10 +75,33 @@
         in
         {
           default = pkgs.mkShell {
+            # Mirror nix/package.nix so local dev matches the packaged build:
+            # node 22 (the project pins it; node:sqlite needs >=22.16), python3 +
+            # a C toolchain (from mkShell's stdenv) for node-pty's node-gyp build,
+            # libuv headers for node-pty, and libstdc++ at runtime for the
+            # sherpa-onnx prebuilt speech binaries.
             packages = [
               pkgs.nodejs_22
               pkgs.python3
+              pkgs.git
+              pkgs.pkg-config
             ];
+            buildInputs = [
+              pkgs.libuv
+              pkgs.stdenv.cc.cc.lib
+            ];
+            shellHook = ''
+              export npm_config_nodedir=${pkgs.nodejs_22}
+              export LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib:${pkgs.libuv}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+              echo "Paseo dev shell — node $(node --version), npm $(npm --version)"
+              echo
+              echo "First-time setup (onnxruntime's networked install is skipped on purpose):"
+              echo "  npm install --ignore-scripts"
+              echo "  node scripts/postinstall-patches.mjs"
+              echo "  npm rebuild node-pty"
+              echo "Then: npm run build:server && npm run typecheck"
+              echo "Dev daemon on the repo version: npm run dev   (do NOT touch the 6767 daemon)"
+            '';
           };
         }
       );

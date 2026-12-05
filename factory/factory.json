@@ -1,0 +1,49 @@
+{
+  "_note": "Pipeline config for the branch-as-lifecycle kanban / code factory (intent 0003, design designs/0003-file-based-kanban.design.md). Models and budgets per stage are deferred to intents 0001 (roles) and 0004 (model proxy).",
+  "version": 1,
+  "boardRef": "origin",
+  "branchPrefix": "ticket/",
+  "ticketIdPattern": "tkt_<hex>",
+  "subBranchPattern": "ticket/<id>/<worker>",
+  "stages": ["intent", "design", "build", "test", "deploy", "done"],
+  "transitions": {
+    "intent": ["design"],
+    "design": ["build", "intent"],
+    "build": ["test", "design"],
+    "test": ["deploy", "build"],
+    "deploy": ["done", "test"],
+    "done": []
+  },
+  "doneSource": "merged-change-requests",
+  "statusField": "status",
+  "statusTrailer": "Paseo-Stage",
+  "artifacts": {
+    "intent": "intents/<id>.intent.md",
+    "design": "designs/<id>.design.md",
+    "mocks": "mocks/<id>/"
+  },
+  "templates": {
+    "intent": "factory/templates/intent.md"
+  },
+  "skills": {
+    "create-intent": "factory/skills/create-intent/SKILL.md",
+    "design": "factory/skills/design/SKILL.md",
+    "build-orchestrate": "factory/skills/build-orchestrate/SKILL.md",
+    "integrate": "factory/skills/integrate/SKILL.md",
+    "transition": "factory/skills/transition/SKILL.md"
+  },
+  "stale": {
+    "days": 14
+  },
+  "publishGate": {
+    "manual": true,
+    "appliesTo": ["intents", "mocks"]
+  },
+  "providerProfileByStage": {
+    "intent": null,
+    "design": null,
+    "build": null,
+    "test": null,
+    "deploy": null
+  }
+}
