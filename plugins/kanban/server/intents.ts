@@ -56,16 +56,32 @@ export async function startIntent(
   input: RpcInput<typeof intentsStartRpc>,
   { paseo }: PluginHandlerContext,
 ): Promise<{ id: string; draftPath: string; workspaceId: string; agentId: string }> {
+  // config.provider must be "provider/model" (the SDK splits on the first "/").
+  // Operator-configured so the factory can point create-intent at whatever model
+  // it has (pi needs one; later the model proxy, intent 0004). No safe default.
+  const provider = process.env.PASEO_INTENT_PROVIDER?.trim();
+  if (!provider || !provider.includes("/")) {
+    throw new Error(
+      'create-intent needs a model: set PASEO_INTENT_PROVIDER to "provider/model" ' +
+        '(e.g. "pi/<model>") on the daemon.',
+    );
+  }
   const id = newTicketId();
   const draftPath = `intents/${id}.intent.md`;
   const workspace = await paseo.workspaces.create({
     source: { kind: "directory", path: repoCwd() },
   });
-  const agent = await workspace.agents.create({
-    config: { provider: "pi" },
-    prompt: seedPrompt(id, draftPath, input.title),
-  });
-  return { id, draftPath, workspaceId: workspace.id, agentId: agent.id };
+  try {
+    const agent = await workspace.agents.create({
+      config: { provider },
+      prompt: seedPrompt(id, draftPath, input.title),
+    });
+    return { id, draftPath, workspaceId: workspace.id, agentId: agent.id };
+  } catch (error) {
+    // Don't leave an orphan workspace behind when the agent can't start.
+    await workspace.archive().catch(() => {});
+    throw error;
+  }
 }
 
 export async function readDraft(
