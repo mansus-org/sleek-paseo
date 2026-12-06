@@ -32,8 +32,8 @@ by hand is the one an automated loop drives at scale.
 1. **Reuse Paseo first.** Agents, subagents, worktrees, merges,
    `auto-archive-on-merge`, and `change-request-watches` already exist — use them.
    Build nothing Paseo already does.
-2. **Skill-driven, then config-driven, then (last) code.** The SDLC *method* lives in
-   versioned repo **skills** the agents follow; the pipeline *shape* lives in
+2. **Skill-driven, then config-driven, then (last) code.** The SDLC _method_ lives in
+   versioned repo **skills** the agents follow; the pipeline _shape_ lives in
    **config** (`factory/factory.json`); hard-coded plugin code is the thin shell of
    last resort.
 3. **The board is read-only.** It reflects git state. The only writes it offers are
@@ -43,8 +43,8 @@ by hand is the one an automated loop drives at scale.
 
 ## 3. Core model: ticket = branch
 
-One ticket is one git branch. The branch *is* the ticket, the workspace, and the
-agent's context. The pipeline *is* the set of ticket branches; `main` is shipped-only.
+One ticket is one git branch. The branch _is_ the ticket, the workspace, and the
+agent's context. The pipeline _is_ the set of ticket branches; `main` is shipped-only.
 
 - Visibility is **on push**, not on merge — a published ticket branch is seen by
   everyone who fetches.
@@ -53,17 +53,17 @@ agent's context. The pipeline *is* the set of ticket branches; `main` is shipped
 
 ## 4. Conventions
 
-| Thing | Convention |
-| --- | --- |
-| Ticket branch | `ticket/<id>-<slug>`; `<id>` is opaque `tkt_<hex>` (no shared counter → no concurrent-create race), `<slug>` from the title |
-| Sub-worker branch | `ticket/<id>/<worker-slug>`, branched off the ticket branch |
-| Intent file | `intents/<id>.intent.md` on the ticket branch |
-| Design file | `designs/<id>.design.md` on the ticket branch (added at Design) |
-| Mocks | `mocks/<id>/…` on the ticket branch (prototype plugin, intent 0002) |
-| Status | `status:` in the intent front-matter on the branch tip — **authoritative, machine-readable** |
-| Audit mirror | `Paseo-Stage: <stage>` commit trailer on each transition commit |
-| Pipeline config | `factory/factory.json` — stages, branch prefix, template paths, stale threshold, provider/profile per stage |
-| Methodology | versioned skills in the repo (create-intent, design, build-orchestrate, integrate, transition) |
+| Thing             | Convention                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Ticket branch     | `ticket/<id>-<slug>`; `<id>` is opaque `tkt_<hex>` (no shared counter → no concurrent-create race), `<slug>` from the title |
+| Sub-worker branch | `ticket/<id>/<worker-slug>`, branched off the ticket branch                                                                 |
+| Intent file       | `intents/<id>.intent.md` on the ticket branch                                                                               |
+| Design file       | `designs/<id>.design.md` on the ticket branch (added at Design)                                                             |
+| Mocks             | `mocks/<id>/…` on the ticket branch (prototype plugin, intent 0002)                                                         |
+| Status            | `status:` in the intent front-matter on the branch tip — **authoritative, machine-readable**                                |
+| Audit mirror      | `Paseo-Stage: <stage>` commit trailer on each transition commit                                                             |
+| Pipeline config   | `factory/factory.json` — stages, branch prefix, template paths, stale threshold, provider/profile per stage                 |
+| Methodology       | versioned skills in the repo (create-intent, design, build-orchestrate, integrate, transition)                              |
 
 Intent and design files **merge into `main`** with the ticket, so `main` keeps a
 permanent record of every shipped intent + design.
@@ -72,14 +72,14 @@ permanent record of every shipped intent + design.
 
 `intent → design → build → test → deploy → done` (the list is config, not hard-coded).
 
-| Stage | Meaning | Derived from |
-| --- | --- | --- |
-| intent | Shaper shaping | branch exists, `status: intent` |
-| design | Designer producing the design | `designs/<id>.design.md` present **or** `status: design` |
-| build | Orchestrator/Builder coding | `status: build` |
-| test | Ready for / under test | `status: test` |
-| deploy | PR open, merging to `main` | `status: deploy` and/or an open change request |
-| done | Shipped | PR **merged** to `main`; branch archived (no live branch) |
+| Stage  | Meaning                       | Derived from                                              |
+| ------ | ----------------------------- | --------------------------------------------------------- |
+| intent | Shaper shaping                | branch exists, `status: intent`                           |
+| design | Designer producing the design | `designs/<id>.design.md` present **or** `status: design`  |
+| build  | Orchestrator/Builder coding   | `status: build`                                           |
+| test   | Ready for / under test        | `status: test`                                            |
+| deploy | PR open, merging to `main`    | `status: deploy` and/or an open change request            |
+| done   | Shipped                       | PR **merged** to `main`; branch archived (no live branch) |
 
 Derive from **artifact presence** only where unambiguous (a design file ⇒ ≥ Design);
 otherwise the **front-matter `status` wins**. Presence is a sanity check, never an
@@ -194,12 +194,12 @@ and `change-request-watches` archive the branch and tear down its workspace. The
 
 One plugin, client + server (`docs/plugins.md`):
 
-| Contribution | Does |
-| --- | --- |
-| Server RPC `tickets.list` | `ls-remote` + per-SHA-cached `git show` of intent front-matter; merged-PR list for Done. Subscribable. |
-| Server RPC `tickets.publish` | the manual gate's action: branch (for create) + commit + push of intents/mocks with CAS. |
-| Client: read-only board | columns from `tickets.list`; stage/assignee/stale/drift display; "Open" → worktree + orchestrator via `PaseoApi`. |
-| Client: create-intent on-ramp | launches the `create-intent`-skill agent chat; renders the **Publish gate**. |
+| Contribution                  | Does                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Server RPC `tickets.list`     | `ls-remote` + per-SHA-cached `git show` of intent front-matter; merged-PR list for Done. Subscribable.            |
+| Server RPC `tickets.publish`  | the manual gate's action: branch (for create) + commit + push of intents/mocks with CAS.                          |
+| Client: read-only board       | columns from `tickets.list`; stage/assignee/stale/drift display; "Open" → worktree + orchestrator via `PaseoApi`. |
+| Client: create-intent on-ramp | launches the `create-intent`-skill agent chat; renders the **Publish gate**.                                      |
 
 Everything else — opening, orchestration, sub-workers, integration, transitions,
 deploy — is **agents following skills on existing Paseo**, not plugin code. Confirm
@@ -229,25 +229,25 @@ audit trail.
 
 ## 18. Decisions log (grilled 2026-12-05)
 
-| # | Decision |
-| --- | --- |
-| Done source | Forge **merged-PR list** |
-| Transition concurrency | **Remote ref CAS** is the true lock; pod gives local ordering |
-| Ticket id | Opaque `tkt_<hex>` + slug; no shared counter |
-| Intent/design on main | **Merge into `main`** (shipped record) |
-| Board scope | **One board per repo**, reads that repo's origin |
-| Legal transitions | Explicit graph (forward + send-back); illegal = flagged drift |
-| Parallel per ticket | **Yes** — sub-workers as subagents on sub-branches, orchestrator integrates (reuse Paseo) |
-| Board writes | **Read-only** except create-intent + publish gate |
-| Transition mechanism | Git commits via a **skill**, not a new tool |
-| Enforcement | **Advisory** in v1 (drift flag); forge-side hard enforcement deferred |
-| Create surface | Skill-seeded agent chat; **create ≠ open** |
-| Orchestrator | Opening a ticket starts a **stage-aware orchestrator** owning the fleet |
-| Stage authority | **Orchestrator/human only**; sub-workers never set stage |
-| Ownership | Assignee in front-matter + git authorship |
-| Integration | Orchestrator does it via **existing Paseo**; no custom lane |
-| Manual gate | Intents **and** mocks commit/push only behind a human **publish gate** in the UI |
-| Shell | Reuse-first → skill-driven → config-driven → minimal code |
+| #                      | Decision                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| Done source            | Forge **merged-PR list**                                                                  |
+| Transition concurrency | **Remote ref CAS** is the true lock; pod gives local ordering                             |
+| Ticket id              | Opaque `tkt_<hex>` + slug; no shared counter                                              |
+| Intent/design on main  | **Merge into `main`** (shipped record)                                                    |
+| Board scope            | **One board per repo**, reads that repo's origin                                          |
+| Legal transitions      | Explicit graph (forward + send-back); illegal = flagged drift                             |
+| Parallel per ticket    | **Yes** — sub-workers as subagents on sub-branches, orchestrator integrates (reuse Paseo) |
+| Board writes           | **Read-only** except create-intent + publish gate                                         |
+| Transition mechanism   | Git commits via a **skill**, not a new tool                                               |
+| Enforcement            | **Advisory** in v1 (drift flag); forge-side hard enforcement deferred                     |
+| Create surface         | Skill-seeded agent chat; **create ≠ open**                                                |
+| Orchestrator           | Opening a ticket starts a **stage-aware orchestrator** owning the fleet                   |
+| Stage authority        | **Orchestrator/human only**; sub-workers never set stage                                  |
+| Ownership              | Assignee in front-matter + git authorship                                                 |
+| Integration            | Orchestrator does it via **existing Paseo**; no custom lane                               |
+| Manual gate            | Intents **and** mocks commit/push only behind a human **publish gate** in the UI          |
+| Shell                  | Reuse-first → skill-driven → config-driven → minimal code                                 |
 
 ## 19. Open / deferred
 
@@ -270,4 +270,4 @@ Thin vertical slices, forge-first, reuse-first, on today's single-owner daemon:
    orchestrator integrates. (Little to no new code; mostly the skills.)
 5. **Perf + Done** — per-SHA cache + background lane; wire Done to merged PRs and
    `auto-archive-on-merge`.
-</content>
+   </content>

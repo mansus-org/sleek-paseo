@@ -123,4 +123,4 @@ plus code + PRs.
 - Ordering within a column — a field, or filename ordering?
 - How do cards relate to Paseo **workspaces/agents** — does opening a card open or
   create a workspace?
-</content>
+  </content>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type PluginScreenProps, useRpc } from "@getpaseo/plugin/client";
@@ -8,7 +8,7 @@ import {
   intentsPublishRpc,
   intentsSaveRpc,
   intentsStartRpc,
-} from "../shared/intents";
+} from "../shared/intents.js";
 
 // Create-intent on-ramp: a Paseo agent chat beside the live, editable intent
 // draft. "Publish" creates + commits the ticket branch. Reuses Paseo's own
@@ -49,9 +49,21 @@ export function NewIntent({ theme, layout }: PluginScreenProps) {
     mutationFn: () => saveDraft({ draftPath: draftPath!, markdown: text ?? "" }),
   });
   const publish = useMutation({
-    mutationFn: () =>
-      publishIntent({ id: session.data!.id, draftPath: session.data!.draftPath }),
+    mutationFn: () => publishIntent({ id: session.data!.id, draftPath: session.data!.draftPath }),
   });
+
+  const reloadFromAgent = useCallback(() => setText(draft.data?.markdown ?? ""), [draft.data]);
+  const saveDraftNow = useCallback(() => {
+    save.mutate();
+  }, [save]);
+  const publishDraft = useCallback(() => {
+    publish.mutate();
+  }, [publish]);
+
+  let publishLabel = "Publish intent draft";
+  if (publish.isPending) publishLabel = "Publishing…";
+  else if (publish.data)
+    publishLabel = `Published ${publish.data.branch}${publish.data.pushed ? " (pushed)" : " (local)"}`;
 
   if (session.isPending) {
     return (
@@ -82,15 +94,15 @@ export function NewIntent({ theme, layout }: PluginScreenProps) {
         <View style={styles.draftHeader}>
           <Text style={styles.title}>Intent draft · {session.data.id}</Text>
           <View style={styles.row}>
-            <Pressable onPress={() => setText(draft.data?.markdown ?? "")} style={styles.ghost}>
+            <Pressable onPress={reloadFromAgent} style={styles.ghost}>
               <Text style={styles.ghostText}>Reload from agent</Text>
             </Pressable>
-            <Pressable onPress={() => save.mutate()} style={styles.ghost}>
+            <Pressable onPress={saveDraftNow} style={styles.ghost}>
               <Text style={styles.ghostText}>{save.isPending ? "Saving…" : "Save"}</Text>
             </Pressable>
           </View>
         </View>
-        <ScrollView style={styles.editorScroll} contentContainerStyle={{ flexGrow: 1 }}>
+        <ScrollView style={styles.editorScroll} contentContainerStyle={styles.editorContent}>
           <TextInput
             multiline
             value={text ?? ""}
@@ -102,17 +114,11 @@ export function NewIntent({ theme, layout }: PluginScreenProps) {
         </ScrollView>
         <Pressable
           accessibilityRole="button"
-          onPress={() => publish.mutate()}
+          onPress={publishDraft}
           disabled={publish.isPending}
           style={styles.publish}
         >
-          <Text style={styles.publishText}>
-            {publish.isPending
-              ? "Publishing…"
-              : publish.data
-                ? `Published ${publish.data.branch}${publish.data.pushed ? " (pushed)" : " (local)"}`
-                : "Publish intent draft"}
-          </Text>
+          <Text style={styles.publishText}>{publishLabel}</Text>
         </Pressable>
         {publish.error ? <Text style={styles.error}>{publish.error.message}</Text> : null}
       </View>
@@ -144,6 +150,7 @@ function makeStyles(theme: PluginScreenProps["theme"], compact: boolean) {
     },
     ghostText: { color: theme.colors.foregroundMuted, fontSize: 12 },
     editorScroll: { flex: 1, borderRadius: 10, backgroundColor: theme.colors.surface1 },
+    editorContent: { flexGrow: 1 },
     editor: {
       flex: 1,
       minHeight: 240,

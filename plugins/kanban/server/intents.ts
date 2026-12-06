@@ -10,7 +10,7 @@ import {
   intentsPublishRpc,
   intentsSaveRpc,
   intentsStartRpc,
-} from "../shared/intents";
+} from "../shared/intents.js";
 
 const run = promisify(execFile);
 

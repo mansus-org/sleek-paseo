@@ -1,6 +1,6 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { Board, BoardSidebarItem } from "./client/board";
-import { NewIntent } from "./client/new-intent";
+import { Board, BoardSidebarItem } from "./client/board.js";
+import { NewIntent } from "./client/new-intent.js";
 
 export default function contribute(client: PluginClientContext) {
   const cleanups = [
