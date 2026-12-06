@@ -43,10 +43,10 @@ env:
   # Paseo terminal) to populate the board; empty until then.
   PASEO_KANBAN_REPO: "/home/paseo/factory-repo"
   # Provider+model the create-intent agent runs on, "provider/model" format.
-  # MUST be a model this daemon's provider can actually serve (pi needs auth/a
-  # backend; until the model proxy (intent 0004) lands, point this at a working
-  # model or create-intent will error cleanly instead of drafting).
-  PASEO_INTENT_PROVIDER: "pi/bifrost/qwen3.8-flash-next"
+  # Claude Code is baked in the image; someone signs in once with their Claude
+  # subscription (a Paseo terminal: `claude setup-token`) and this works. Until
+  # someone signs in, create-intent errors cleanly instead of drafting.
+  PASEO_INTENT_PROVIDER: "claude/claude-sonnet-5-5"
 
 # PASEO_PASSWORD (API + WebSocket auth) comes from this sealed secret.
 envFromSecrets:

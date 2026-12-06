@@ -100,12 +100,19 @@ RUN chmod +x /usr/local/bin/paseo-docker-entrypoint
 # daemon compiles directory plugins itself at load, so no build step is needed.
 COPY plugins/kanban /opt/paseo/plugins/kanban
 
-# Agent tooling for the factory. Pi is auto-discovered once on PATH; gh is used
-# by the create-intent publish flow and the board's git reads. gh authenticates
-# from the GH_TOKEN env (sealed secret) or `gh auth login` in a terminal.
+# Agent tooling for the factory. Pi and Claude Code are auto-discovered once on
+# PATH; gh is used by the create-intent publish flow and the board's git reads.
+# gh authenticates from the GH_TOKEN env (sealed secret) or `gh auth login` in a
+# terminal. Claude Code signs in per operator: open a Paseo terminal and run
+# `claude setup-token` (or `claude` and /login). Credentials land in
+# $CLAUDE_CONFIG_DIR (/home/paseo/.claude), which lives on the PVC, so a sign-in
+# survives restarts and deploys. Pin the version like pi/gh; the model manifest
+# in packages/server needs >= 2.1.284 for Sonnet 5.5.
 ARG PI_VERSION=1.2.0
 ARG GH_VERSION=2.102.0
+ARG CLAUDE_CODE_VERSION=2.1.337
 RUN npm install -g "@earendil-works/pi-coding-agent@${PI_VERSION}" && npm cache clean --force
+RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && npm cache clean --force
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in amd64) gh_arch=amd64 ;; arm64) gh_arch=arm64 ;; *) echo "unsupported arch: $arch" >&2; exit 1 ;; esac; \
