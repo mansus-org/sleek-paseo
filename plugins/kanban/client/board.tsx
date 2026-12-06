@@ -28,7 +28,7 @@ export function BoardSidebarItem({ currentScreen, openScreen }: PluginSidebarIte
   );
 }
 
-export function Board({ theme, layout }: PluginScreenProps) {
+export function Board({ theme, layout, openScreen }: PluginScreenProps) {
   const listTickets = useRpc(ticketsListRpc);
   const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ["kanban", "tickets"],
@@ -48,9 +48,18 @@ export function Board({ theme, layout }: PluginScreenProps) {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title}>Kanban</Text>
-        <Pressable accessibilityRole="button" onPress={() => void refetch()} style={styles.refresh}>
-          <Text style={styles.refreshText}>{isFetching ? "Refreshing…" : "Refresh"}</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openScreen({ screenId: "new-intent" })}
+            style={styles.newIntent}
+          >
+            <Text style={styles.newIntentText}>+ New intent</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void refetch()} style={styles.refresh}>
+            <Text style={styles.refreshText}>{isFetching ? "Refreshing…" : "Refresh"}</Text>
+          </Pressable>
+        </View>
       </View>
 
       {isPending ? (
@@ -96,9 +105,12 @@ function makeStyles(theme: PluginScreenProps["theme"], compact: boolean) {
   return {
     screen: { flex: 1, padding: pad, gap: 12, backgroundColor: theme.colors.surface0 },
     header: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
+    headerActions: { flexDirection: "row" as const, gap: 8, alignItems: "center" as const },
     title: { color: theme.colors.foreground, fontSize: compact ? 18 : 22, fontWeight: "600" as const },
-    refresh: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: theme.colors.accent },
-    refreshText: { color: theme.colors.accentForeground },
+    newIntent: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: theme.colors.accent },
+    newIntentText: { color: theme.colors.accentForeground, fontWeight: "600" as const },
+    refresh: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: theme.colors.surface1 },
+    refreshText: { color: theme.colors.foregroundMuted },
     error: { color: theme.colors.statusDanger },
     board: { gap: 12, paddingBottom: 12 },
     column: { width: compact ? 220 : 280, gap: 8 },
