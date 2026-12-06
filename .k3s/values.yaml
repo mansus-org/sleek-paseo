@@ -31,7 +31,9 @@ resources:
 env:
   PASEO_LISTEN: "0.0.0.0:6767"
   PASEO_WEB_UI_ENABLED: "true"
-  PASEO_HOSTNAMES: "factory.mansus.org"
+  # Leading dot = this domain + all subdomains, so the same value serves prod
+  # (factory.mansus.org) and every PR preview (sleek-paseo-pr-<n>.mansus.org).
+  PASEO_HOSTNAMES: ".mansus.org"
   PASEO_RELAY_ENABLED: "false"
   PASEO_TRUSTED_PROXIES: "loopback,10.42.0.0/16"
   PASEO_APP_BASE_URL: "https://factory.mansus.org"
