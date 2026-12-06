@@ -108,7 +108,7 @@ COPY plugins/kanban /opt/paseo/plugins/kanban
 # $CLAUDE_CONFIG_DIR (/home/paseo/.claude), which lives on the PVC, so a sign-in
 # survives restarts and deploys. Pin the version like pi/gh; the model manifest
 # in packages/server needs >= 2.1.284 for Sonnet 5.5.
-ARG PI_VERSION=1.2.0
+ARG PI_VERSION=1.8.0
 ARG GH_VERSION=2.102.0
 ARG CLAUDE_CODE_VERSION=2.1.337
 RUN npm install -g "@earendil-works/pi-coding-agent@${PI_VERSION}" && npm cache clean --force
