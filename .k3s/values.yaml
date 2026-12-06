@@ -44,6 +44,7 @@ env:
 # PASEO_PASSWORD (API + WebSocket auth) comes from this sealed secret.
 envFromSecrets:
   - sleek-paseo-secrets
+  - sleek-paseo-github
 
 # PASEO_PASSWORD, sealed 2026-12-05 for namespace sleek-paseo (strict scope).
 # To rotate: reseal a new value and replace the string below:
@@ -54,6 +55,28 @@ sealedSecrets:
   - name: sleek-paseo-secrets
     encryptedData:
       PASEO_PASSWORD: AgB8nFHL8IEh7c6w0zL1zqxgDc+3Kvi8L5Bi2Z6uFFWxMPkUVUBuF9MXwbBtS1lv4VWdy6+bhZuOy9cUNrZiMPHUgoC5WGvD6nhzGRu7FgNsTd9VoRKe5yKQKYF+oOXRWtL9WndXmw2oRi4svepcAHD/lLTSuLE8DXqpBj3/LCp8TbufJj1GUCegVQHmzRJCfxI/lAjKAnJ2w4NnxqWHE/eqOGjrAXn5TR/BvzHrf62ilMrhQgaxm9V5nSKBZU72LL5b7bLhSF0hmOpCpuB2dR3wnEC3JwGJFNQowDJes0by3a4jndm6QciSX2Jy3IDHySo22aUQdbK2ZDmEUEwZuQ964eZToDWdZf42/+0RzE/vQa9eyLKCnSof3DIWZKKd5WeSnX9DXvLWG6XryQwSmH5phDB2QM1Cr9vgmhTeE4HDuOvDA0xB5hVWC21OEGQ7yTwYk7cra7tbpexwGtjwitpqxAULFGzajOF66Yv1+EvuuiCwYP3JPVTNIUkSaET6u1OAdwL6wuDWDIMSFF9ROmVSzTk26SXKsatF8tHGOA3+obRQXN+Tief0t9QAmIL6BdbAmMlwh2CBH5uTLkYcT5pheOYJ5i0ygUhNlmcPBGB+4PsrXlv01FjzQHUVmvb89iGKzKeA4bd3fI4+H6MSP9R4F9T8QaHeiQRiR221vYXIqDJSuILyEF27/8i4a1EalRRY1+9EHnIDveY7g/5HZfyYKvdYF4XNvof8C6TT
+
+  # GH_TOKEN for the baked gh CLI (and the agents Paseo launches): clones,
+  # pushes, and the create-intent publish flow. Cluster-wide so it also works in
+  # preview namespaces. Rotate by resealing a new gh token.
+  - name: sleek-paseo-github
+    scope: cluster-wide
+    encryptedData:
+      GH_TOKEN: AgBWTuSTw64N64cfh3adMz5vLi4ji9cl9CRMjqeq4IC8+Mlwo/F1QsAIga9fFjZ5O1VU4xEA2pvmc0bgU5sUa7pakkYeFgFwengiw1wmTbgJ4Hgf/2MHqWb/p6jLq8D3EteNbyhOFf17LWQA/q4+bkYBqHwEHhWRuWCwbRBi9GMq/a+JoEkzpDC6tfcsD7/xg5DsX+5kHr/pyw13aGZR1raHw7OhDXvU5vPgXIVhcZcc8r9iIn/j9/D94Gwxc7xGpqAO0j9HpcM0O/b2O1jETFpAwihLi52sLQQi9s7EMk9TSAmCjDbS+k5TaeRISe5Hc3/D1KpHqjYVoKJKecN9T2xXs1T8QI1KMyrxdkjMbeFYDgqgc2XTrqP/kRTxXIJVGhAtUo+buCufGtLWNxioX6TbawKFjMDPU/464iQQ9bFT4az9mbCHtBxyEIZnTXEu7Vaf3QSuXKxueNT9gW7KgNq09YZkQG+M48hrsgYlB82qtM1/WNJ1+h+a/b2M3HcHdRqgfwfV1s1+5zuDqTM1kP3nUkg2CrXo5LHlVeq5shEn4pn1NMhdRk4/Bx/zPT/LSJ7AUuCvYIpSVT63Tg6vSln+Pu3UBO3d/kxhmHNsVbsqA+pJKNVl7vLZR44SFYX6B06KS5ba62VJDmRYoHQvI4Io7wu1q7N72p7F8MTSY5BvgkJH514LpXzplocJmJRac2OTWIKEuRDoYQNMQXIvJ3CZAkL3cwJBOdVgnZexd07rZMzFG+vF6JOw
+
+# Preview deploys (PR -> sleek-paseo-pr-<n>.mansus.org) run in their own
+# namespace, so strict-scoped secrets can't decrypt there. These cluster-wide
+# copies are used instead in previews. The ApplicationSet sets preview.enabled.
+preview:
+  sealedSecrets:
+    - name: sleek-paseo-secrets
+      scope: cluster-wide
+      encryptedData:
+        PASEO_PASSWORD: AgB0Pb6UJD3iW91575YQHWwaeU3l2/gkkbBN3KX8fYJ6O5fre3owcL18KLLS3uvyY6IdfTsxRYGg8/Vt8CeLVxJdhbw7hAmWBIpQIy8MYK2cYLEizy1y/jfq9kqQNgyYeqTJxpHPLJTpJR8TUHd1mOxoFAa2rAalflKEtekWNStAlMZIThoTHS0W06qfom6Qbp0JE15BvvlTsOpwG2UJKoYcj78LeAph7l7oYg6arVB3pOUrOifn0W7WBz6HXxZyuoqDeEInuRtC+Ku0GTU9JGsBwel0cYFWHNdfqJxt2MQqDaq+Bebyq4iNIA0T6DcACEZ4I0oQoM+6dzehLNap3M3En/Rofz6E9CpuhiB4Z5dJMY6fkoz3F6Gm+Pt0RraUpw1eau/Ex2ULzapcrGzg0Ef9t19t2KBv4R9EtK66ZhTe7DHOw4DopRH2qDQcNc87C7qqRs6Oalswx7a7z0WxYya1q+wohMFYmWWLxGmSIi+UjNdWgqlmSe0Y6u6TLQONOHJASwq4aDMLeUdRMFROkeiRvySBRKRloXFOJrQW96ab5Qiq/VGoq9jA+TXLew6Sspf5in9e6wB6iuFJo0CA9JDzRtRH/DyN8lV604bX/hSNrPoJpLNXoQw4aW1xzVbFuuBKkANhZGjKcS+pkkBq3pMcO0wr5y1VjENmjpoUuP4IVX8NmLFstMyQdC7H0nGz3B8/xA48inx3zEiFOjEgKyUVWwvmFiTfAMQ5l0qs
+    - name: sleek-paseo-github
+      scope: cluster-wide
+      encryptedData:
+        GH_TOKEN: AgBWTuSTw64N64cfh3adMz5vLi4ji9cl9CRMjqeq4IC8+Mlwo/F1QsAIga9fFjZ5O1VU4xEA2pvmc0bgU5sUa7pakkYeFgFwengiw1wmTbgJ4Hgf/2MHqWb/p6jLq8D3EteNbyhOFf17LWQA/q4+bkYBqHwEHhWRuWCwbRBi9GMq/a+JoEkzpDC6tfcsD7/xg5DsX+5kHr/pyw13aGZR1raHw7OhDXvU5vPgXIVhcZcc8r9iIn/j9/D94Gwxc7xGpqAO0j9HpcM0O/b2O1jETFpAwihLi52sLQQi9s7EMk9TSAmCjDbS+k5TaeRISe5Hc3/D1KpHqjYVoKJKecN9T2xXs1T8QI1KMyrxdkjMbeFYDgqgc2XTrqP/kRTxXIJVGhAtUo+buCufGtLWNxioX6TbawKFjMDPU/464iQQ9bFT4az9mbCHtBxyEIZnTXEu7Vaf3QSuXKxueNT9gW7KgNq09YZkQG+M48hrsgYlB82qtM1/WNJ1+h+a/b2M3HcHdRqgfwfV1s1+5zuDqTM1kP3nUkg2CrXo5LHlVeq5shEn4pn1NMhdRk4/Bx/zPT/LSJ7AUuCvYIpSVT63Tg6vSln+Pu3UBO3d/kxhmHNsVbsqA+pJKNVl7vLZR44SFYX6B06KS5ba62VJDmRYoHQvI4Io7wu1q7N72p7F8MTSY5BvgkJH514LpXzplocJmJRac2OTWIKEuRDoYQNMQXIvJ3CZAkL3cwJBOdVgnZexd07rZMzFG+vF6JOw
 
 # Enable the baked kanban directory plugin by seeding config.json, then hand off
 # to the image's real entrypoint (which drops to the non-root paseo user).

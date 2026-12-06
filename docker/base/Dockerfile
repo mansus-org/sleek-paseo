@@ -100,6 +100,20 @@ RUN chmod +x /usr/local/bin/paseo-docker-entrypoint
 # daemon compiles directory plugins itself at load, so no build step is needed.
 COPY plugins/kanban /opt/paseo/plugins/kanban
 
+# Agent tooling for the factory. Pi is auto-discovered once on PATH; gh is used
+# by the create-intent publish flow and the board's git reads. gh authenticates
+# from the GH_TOKEN env (sealed secret) or `gh auth login` in a terminal.
+ARG PI_VERSION=1.2.0
+ARG GH_VERSION=2.102.0
+RUN npm install -g "@earendil-works/pi-coding-agent@${PI_VERSION}" && npm cache clean --force
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in amd64) gh_arch=amd64 ;; arm64) gh_arch=arm64 ;; *) echo "unsupported arch: $arch" >&2; exit 1 ;; esac; \
+    curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${gh_arch}.tar.gz" -o /tmp/gh.tgz; \
+    tar -xzf /tmp/gh.tgz -C /tmp; \
+    install -m 0755 "/tmp/gh_${GH_VERSION}_linux_${gh_arch}/bin/gh" /usr/local/bin/gh; \
+    rm -rf /tmp/gh.tgz "/tmp/gh_${GH_VERSION}_linux_${gh_arch}"
+
 WORKDIR /workspace
 
 EXPOSE 6767
