@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { RpcInput } from "@getpaseo/plugin";
-import { type Ticket, TICKET_STAGES, type TicketStage, ticketsListRpc } from "../shared/tickets";
+import { type Ticket, TICKET_STAGES, type TicketStage, ticketsListRpc } from "../shared/tickets.js";
 
 const run = promisify(execFile);
 const STAGES = new Set<string>(TICKET_STAGES);
