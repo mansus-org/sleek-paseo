@@ -113,6 +113,12 @@ ARG GH_VERSION=2.102.0
 ARG CLAUDE_CODE_VERSION=2.1.337
 RUN npm install -g "@earendil-works/pi-coding-agent@${PI_VERSION}" && npm cache clean --force
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && npm cache clean --force
+
+# Pi custom provider: Bifrost gateway (qwen3.8-flash-next) for factory testing.
+# The key is NOT here — models.json interpolates $BIFROST_API_KEY, which comes
+# from the sealed sleek-paseo-models secret. The deployment's seed step copies
+# this file to ~/.pi/agent/models.json (the PVC shadows the image's home).
+COPY docker/base/pi/models.json /opt/paseo/pi/models.json
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in amd64) gh_arch=amd64 ;; arm64) gh_arch=arm64 ;; *) echo "unsupported arch: $arch" >&2; exit 1 ;; esac; \

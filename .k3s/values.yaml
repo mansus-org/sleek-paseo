@@ -43,15 +43,17 @@ env:
   # Paseo terminal) to populate the board; empty until then.
   PASEO_KANBAN_REPO: "/home/paseo/factory-repo"
   # Provider+model the create-intent agent runs on, "provider/model" format.
-  # Claude Code is baked in the image; someone signs in once with their Claude
-  # subscription (a Paseo terminal: `claude setup-token`) and this works. Until
-  # someone signs in, create-intent errors cleanly instead of drafting.
-  PASEO_INTENT_PROVIDER: "claude/claude-sonnet-5-5"
+  # pi/bifrost/qwen3.8-flash-next works with no sign-in: pi's custom provider is
+  # baked in the image and its key comes from sleek-paseo-models. Claude Code is
+  # also baked in; switch this to claude/claude-sonnet-5-5 once someone runs
+  # `claude setup-token` in a Paseo terminal.
+  PASEO_INTENT_PROVIDER: "pi/bifrost/qwen3.8-flash-next"
 
 # PASEO_PASSWORD (API + WebSocket auth) comes from this sealed secret.
 envFromSecrets:
   - sleek-paseo-secrets
   - sleek-paseo-github
+  - sleek-paseo-models
 
 # PASEO_PASSWORD, sealed 2026-12-05 for namespace sleek-paseo (strict scope).
 # To rotate: reseal a new value and replace the string below:
@@ -71,6 +73,14 @@ sealedSecrets:
     encryptedData:
       GH_TOKEN: AgBWTuSTw64N64cfh3adMz5vLi4ji9cl9CRMjqeq4IC8+Mlwo/F1QsAIga9fFjZ5O1VU4xEA2pvmc0bgU5sUa7pakkYeFgFwengiw1wmTbgJ4Hgf/2MHqWb/p6jLq8D3EteNbyhOFf17LWQA/q4+bkYBqHwEHhWRuWCwbRBi9GMq/a+JoEkzpDC6tfcsD7/xg5DsX+5kHr/pyw13aGZR1raHw7OhDXvU5vPgXIVhcZcc8r9iIn/j9/D94Gwxc7xGpqAO0j9HpcM0O/b2O1jETFpAwihLi52sLQQi9s7EMk9TSAmCjDbS+k5TaeRISe5Hc3/D1KpHqjYVoKJKecN9T2xXs1T8QI1KMyrxdkjMbeFYDgqgc2XTrqP/kRTxXIJVGhAtUo+buCufGtLWNxioX6TbawKFjMDPU/464iQQ9bFT4az9mbCHtBxyEIZnTXEu7Vaf3QSuXKxueNT9gW7KgNq09YZkQG+M48hrsgYlB82qtM1/WNJ1+h+a/b2M3HcHdRqgfwfV1s1+5zuDqTM1kP3nUkg2CrXo5LHlVeq5shEn4pn1NMhdRk4/Bx/zPT/LSJ7AUuCvYIpSVT63Tg6vSln+Pu3UBO3d/kxhmHNsVbsqA+pJKNVl7vLZR44SFYX6B06KS5ba62VJDmRYoHQvI4Io7wu1q7N72p7F8MTSY5BvgkJH514LpXzplocJmJRac2OTWIKEuRDoYQNMQXIvJ3CZAkL3cwJBOdVgnZexd07rZMzFG+vF6JOw
 
+  # BIFROST_API_KEY for pi's baked bifrost provider (qwen3.8-flash-next). The
+  # image's /opt/paseo/pi/models.json interpolates $BIFROST_API_KEY, so the key
+  # never touches git or the image. Cluster-wide so previews get it too.
+  - name: sleek-paseo-models
+    scope: cluster-wide
+    encryptedData:
+      BIFROST_API_KEY: AgBBWX2wQe7wGPtcKzAAEQsTixV16F3cQzoRNzUbol/QSx2cLI1TSRbrJkYmc+ByiABHuXA14fpHgsRAd2y2Z8le/qc0scX1MGUrMZViF0otVJ8zhWf4u1X947Ib2/51HdrFV85N3nB7lEDJUxIY46HSfkXqggOSvAZCNzdwfs/m0vblAOozZT9Zwa7IYHYXgi+dUohqFodoHT/hgmD4/5NWtji/nEdLhFR71Gy0T2hgTU31LtzczXK04qcEWsVotFMZFNat0nAxpF0PFdspnshdAi7TCiqSo7gr2vzPRK831R24ba9AjH7/AU4P4dz7dp4B9C6XgYJ7f97YazBnSbHQYTn3RG3riy3d9/unWhN7SNkyg2kX8XTKd/J6IWKg9nGon+97stcG8dsoBaXLmc87k9F56wITg0IheW8U9sWgg9CD1Y/NeoeXBdeAD91z5REMaRhfz8BPJqkRWxEZQTPP8ZspjEJPzUKL5KANndd64yyvOSY3Z9tp24+dlOTtzmYSZpABTxl/JmxVMmqbTf/etx8vsffWTJ1W9kWJDQQ5G8U/4lqftLCtMEf40EsBbAdkT7h5qp1sE94stGDwvQAZ0n8YP6+Awj2XaevH+aMukmI7lNVEjPLmQxSNqGrje+WGPivqAOfCVm5ajlMPvH+b8XjOaklLv3I6Ua7br5qibi3r7hScN+j33wx/Guxjm/Ejo+x1AS+ztLgOZdgvmKsnqzwEg/wiifnpdwV+6AknRBc2UcDakkdOqHk=
+
 # Preview deploys (PR -> sleek-paseo-pr-<n>.mansus.org) run in their own
 # namespace, so strict-scoped secrets can't decrypt there. These cluster-wide
 # copies are used instead in previews. The ApplicationSet sets preview.enabled.
@@ -84,6 +94,10 @@ preview:
       scope: cluster-wide
       encryptedData:
         GH_TOKEN: AgBWTuSTw64N64cfh3adMz5vLi4ji9cl9CRMjqeq4IC8+Mlwo/F1QsAIga9fFjZ5O1VU4xEA2pvmc0bgU5sUa7pakkYeFgFwengiw1wmTbgJ4Hgf/2MHqWb/p6jLq8D3EteNbyhOFf17LWQA/q4+bkYBqHwEHhWRuWCwbRBi9GMq/a+JoEkzpDC6tfcsD7/xg5DsX+5kHr/pyw13aGZR1raHw7OhDXvU5vPgXIVhcZcc8r9iIn/j9/D94Gwxc7xGpqAO0j9HpcM0O/b2O1jETFpAwihLi52sLQQi9s7EMk9TSAmCjDbS+k5TaeRISe5Hc3/D1KpHqjYVoKJKecN9T2xXs1T8QI1KMyrxdkjMbeFYDgqgc2XTrqP/kRTxXIJVGhAtUo+buCufGtLWNxioX6TbawKFjMDPU/464iQQ9bFT4az9mbCHtBxyEIZnTXEu7Vaf3QSuXKxueNT9gW7KgNq09YZkQG+M48hrsgYlB82qtM1/WNJ1+h+a/b2M3HcHdRqgfwfV1s1+5zuDqTM1kP3nUkg2CrXo5LHlVeq5shEn4pn1NMhdRk4/Bx/zPT/LSJ7AUuCvYIpSVT63Tg6vSln+Pu3UBO3d/kxhmHNsVbsqA+pJKNVl7vLZR44SFYX6B06KS5ba62VJDmRYoHQvI4Io7wu1q7N72p7F8MTSY5BvgkJH514LpXzplocJmJRac2OTWIKEuRDoYQNMQXIvJ3CZAkL3cwJBOdVgnZexd07rZMzFG+vF6JOw
+    - name: sleek-paseo-models
+      scope: cluster-wide
+      encryptedData:
+        BIFROST_API_KEY: AgBBWX2wQe7wGPtcKzAAEQsTixV16F3cQzoRNzUbol/QSx2cLI1TSRbrJkYmc+ByiABHuXA14fpHgsRAd2y2Z8le/qc0scX1MGUrMZViF0otVJ8zhWf4u1X947Ib2/51HdrFV85N3nB7lEDJUxIY46HSfkXqggOSvAZCNzdwfs/m0vblAOozZT9Zwa7IYHYXgi+dUohqFodoHT/hgmD4/5NWtji/nEdLhFR71Gy0T2hgTU31LtzczXK04qcEWsVotFMZFNat0nAxpF0PFdspnshdAi7TCiqSo7gr2vzPRK831R24ba9AjH7/AU4P4dz7dp4B9C6XgYJ7f97YazBnSbHQYTn3RG3riy3d9/unWhN7SNkyg2kX8XTKd/J6IWKg9nGon+97stcG8dsoBaXLmc87k9F56wITg0IheW8U9sWgg9CD1Y/NeoeXBdeAD91z5REMaRhfz8BPJqkRWxEZQTPP8ZspjEJPzUKL5KANndd64yyvOSY3Z9tp24+dlOTtzmYSZpABTxl/JmxVMmqbTf/etx8vsffWTJ1W9kWJDQQ5G8U/4lqftLCtMEf40EsBbAdkT7h5qp1sE94stGDwvQAZ0n8YP6+Awj2XaevH+aMukmI7lNVEjPLmQxSNqGrje+WGPivqAOfCVm5ajlMPvH+b8XjOaklLv3I6Ua7br5qibi3r7hScN+j33wx/Guxjm/Ejo+x1AS+ztLgOZdgvmKsnqzwEg/wiifnpdwV+6AknRBc2UcDakkdOqHk=
 
 # Enable the baked kanban directory plugin by seeding config.json, then hand off
 # to the image's real entrypoint (which drops to the non-root paseo user).
@@ -94,4 +108,11 @@ args:
     mkdir -p /home/paseo/.paseo
     node -e 'const fs=require("fs");const f="/home/paseo/.paseo/config.json";let c={};try{c=JSON.parse(fs.readFileSync(f,"utf8"))}catch{}c.version=c.version||1;c.pluginsEnabled=true;c.plugins=c.plugins||{};c.plugins.kanban=Object.assign({},c.plugins.kanban,{source:"directory",path:"/opt/paseo/plugins/kanban",enabled:true});fs.writeFileSync(f,JSON.stringify(c,null,2)+"\n",{mode:0o600})'
     chown -R 1000:1000 /home/paseo/.paseo
+    # Seed pi's custom provider onto the PVC (the mount shadows the image home).
+    # Overwrite every boot so a new image's models.json actually takes effect.
+    if [ -f /opt/paseo/pi/models.json ]; then
+      mkdir -p /home/paseo/.pi/agent
+      cp /opt/paseo/pi/models.json /home/paseo/.pi/agent/models.json
+      chown -R 1000:1000 /home/paseo/.pi
+    fi
     exec /usr/bin/tini -- /usr/local/bin/paseo-docker-entrypoint
